@@ -8,9 +8,13 @@ import { Dialog } from "./ui/Modal";
 
 export function CloudSyncPanel({ isNative, onBusyChange, onVaultRestored }: { isNative: boolean; onBusyChange?: (busy: boolean) => void; onVaultRestored: (vault: VaultData) => void }) {
   const client = useMemo(() => {
+    const started = performance.now();
     try {
-      return createCloudClient();
+      const next = createCloudClient();
+      console.info(`[aos-settings] createCloudClient ${(performance.now() - started).toFixed(1)}ms`);
+      return next;
     } catch {
+      console.info(`[aos-settings] createCloudClient failed ${(performance.now() - started).toFixed(1)}ms`);
       return null;
     }
   }, []);
@@ -31,8 +35,10 @@ export function CloudSyncPanel({ isNative, onBusyChange, onVaultRestored }: { is
   useEffect(() => {
     if (!client) return;
     let active = true;
+    const sessionStarted = performance.now();
     client.auth.getSession()
       .then(({ data, error }) => {
+        console.info(`[aos-settings] getSession ${(performance.now() - sessionStarted).toFixed(1)}ms`);
         if (error) throw error;
         if (active) setSession(data.session);
       })

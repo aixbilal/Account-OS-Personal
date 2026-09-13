@@ -283,7 +283,19 @@ function AccountOsApplication({ previewVault }: { previewVault?: VaultData }) {
         <nav className="nav-list">
           {navigation.map((item) => {
             const Icon = item.icon;
-            return <button aria-current={activeView === item.id ? "page" : undefined} className="nav-item" data-active={activeView === item.id} disabled={vaultOperationBusy && activeView !== item.id} key={item.id} onClick={() => setActiveView(item.id)} type="button"><Icon aria-hidden="true" size={19} /><span>{item.label}</span></button>;
+            return <button aria-current={activeView === item.id ? "page" : undefined} className="nav-item" data-active={activeView === item.id} disabled={vaultOperationBusy && activeView !== item.id} key={item.id} onClick={() => {
+              const clickedAt = performance.now();
+              setActiveView(item.id);
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  const paintedMs = performance.now() - clickedAt;
+                  const entry = { view: item.id, paintedMs: Number(paintedMs.toFixed(1)), at: new Date().toISOString() };
+                  const log = ((window as Window & { __aosNavLog?: Array<typeof entry> }).__aosNavLog ??= []);
+                  log.push(entry);
+                  console.info(`[aos-nav] ${item.id} first paint ${paintedMs.toFixed(1)}ms`);
+                });
+              });
+            }} type="button"><Icon aria-hidden="true" size={19} /><span>{item.label}</span></button>;
           })}
         </nav>
         <div className="sidebar-footer">

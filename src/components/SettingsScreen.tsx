@@ -2,7 +2,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { AlertTriangle, Cloud, DatabaseBackup, Eye, EyeOff, FolderOpen, HardDrive, Info, KeyRound, Laptop, LockKeyhole, MonitorCog, Palette, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import appPackage from "../../package.json";
 import type { VaultData } from "../domain/types";
 import { CloudSyncPanel } from "./CloudSyncPanel";
@@ -86,6 +86,7 @@ export function SettingsScreen({ isNative, onCloudVaultRestored, onMasterPasswor
   const [deleteVaultStatus, setDeleteVaultStatus] = useState<OperationStatus>(null);
   const [deleteVaultWorking, setDeleteVaultWorking] = useState(false);
   const [confirmDeleteVault, setConfirmDeleteVault] = useState(false);
+  const mountedAt = useRef(performance.now());
   const backupFileButtonRef = useRef<HTMLButtonElement>(null);
   const backupPasswordRef = useRef<HTMLInputElement>(null);
   const currentMasterRef = useRef<HTMLInputElement>(null);
@@ -99,15 +100,30 @@ export function SettingsScreen({ isNative, onCloudVaultRestored, onMasterPasswor
     setConfirmRekey(false);
   }
 
-  useEffect(() => {
-    if (!isNative) return;
-    getVersion().then(setAppVersion).catch(() => setAppVersion(appPackage.version));
+  useLayoutEffect(() => {
+    console.info(`[aos-settings] commit ${(performance.now() - mountedAt.current).toFixed(1)}ms native=${isNative}`);
   }, [isNative]);
 
   useEffect(() => {
     if (!isNative) return;
-    invoke<DeviceInfo>("device_info").then(setDeviceInfo).catch(() => setDeviceInfo(null));
-    invoke<number | null>("vault_file_size").then(setVaultSizeBytes).catch(() => setVaultSizeBytes(null));
+    const started = performance.now();
+    getVersion().then((version) => {
+      console.info(`[aos-settings] getVersion ${ (performance.now() - started).toFixed(1) }ms`);
+      setAppVersion(version);
+    }).catch(() => setAppVersion(appPackage.version));
+  }, [isNative]);
+
+  useEffect(() => {
+    if (!isNative) return;
+    const started = performance.now();
+    invoke<DeviceInfo>("device_info").then((info) => {
+      console.info(`[aos-settings] device_info ${ (performance.now() - started).toFixed(1) }ms`);
+      setDeviceInfo(info);
+    }).catch(() => setDeviceInfo(null));
+    invoke<number | null>("vault_file_size").then((bytes) => {
+      console.info(`[aos-settings] vault_file_size ${ (performance.now() - started).toFixed(1) }ms`);
+      setVaultSizeBytes(bytes);
+    }).catch(() => setVaultSizeBytes(null));
   }, [isNative]);
 
   useEffect(() => {
